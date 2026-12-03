@@ -5,10 +5,12 @@ API REST (Java 21 + Spring Boot) em que clientes abrem solicitações em 3 etapa
 ## Como rodar
 
 ```bash
-docker compose up -d --build
+docker compose up
 ```
 
-Isso sobe a API (porta 8080), o PostgreSQL (5432) e o Elasticsearch (9200).
+Esse comando na raiz do projeto sobe o PostgreSQL (5432) e o Elasticsearch (9200).
+
+A API possui um profile proprio caso queira rodar atraves do comando , caso contrario é iniciado atraves do run na IDE normalmente.
 
 - Swagger: http://localhost:8080/swagger-ui.html
 - ADMIN inicial, criado automaticamente: `admin@atendimento.com` / `admin123`
@@ -77,39 +79,6 @@ POST /solicitations/{id}/submit  -> SUBMITTED  -->  POST /analyst/solicitations/
 A resposta tem `items, page, size, total`. Para o ANALYST, o filtro de UF é **sempre** limitado ao coverage dele:
 se ele pedir uma UF que não cobre, o resultado vem vazio. Rascunhos nunca aparecem na busca.
 
-## Exemplo rápido (curl)
-
-```bash
-# cliente
-curl -X POST localhost:8080/auth/register -H "Content-Type: application/json" \
-  -d '{"name":"Maria","email":"maria@email.com","password":"123456"}'
-TOKEN=$(curl -s -X POST localhost:8080/auth/login -H "Content-Type: application/json" \
-  -d '{"email":"maria@email.com","password":"123456"}' | sed -E 's/.*"token":"([^"]+)".*/\1/')
-
-curl -X POST localhost:8080/solicitations -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
-  -d '{"serviceType":"INSTALLATION","title":"Instalar ar","description":"Instalacao de ar condicionado split"}'
-curl -X PUT localhost:8080/solicitations/1/address -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
-  -d '{"cep":"01001-000","number":"12A"}'
-curl -X PUT localhost:8080/solicitations/1/confirmation -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
-  -d '{"priority":"MEDIUM","preferredDate":"2030-01-10","estimatedValue":250,"termsAccepted":true}'
-curl -X POST localhost:8080/solicitations/1/submit -H "Authorization: Bearer $TOKEN"
-```
-
-## Organização do código
-
-```
-controller/   recebe o HTTP e repassa para o service (sem regra de negócio)
-service/      regras de negócio: dono, UF, validação do submit
-entity/       entidades JPA; a Solicitation controla as próprias mudanças de status
-dto/          o que entra e sai da API (records com Bean Validation)
-repository/   acesso ao PostgreSQL (Spring Data JPA)
-search/       indexação e busca no Elasticsearch
-client/       chamada ao ViaCEP
-security/     geração do JWT e erros 401/403 em JSON
-audit/        @Audit + aspecto (AOP) que grava em audit_logs
-exception/    ApiException e o handler que padroniza os erros em JSON
-config/       segurança, Swagger e ADMIN inicial
-```
 
 ### Segurança em 3 camadas
 
